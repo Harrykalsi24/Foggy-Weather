@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CITIES_DATA } from './data/mockWeather';
 import { TempUnit, ThemeMode, ActiveTab, CityData } from './types/weather';
 import { Sidebar } from './components/Sidebar';
@@ -25,6 +25,12 @@ export function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const bg = theme === 'dark' ? '#0b111e' : '#f1f5f9';
+    document.documentElement.style.backgroundColor = bg;
+    document.body.style.backgroundColor = bg;
+  }, [theme]);
 
   const handleToggleUnit = () => {
     setUnit((prev) => (prev === 'C' ? 'F' : 'C'));

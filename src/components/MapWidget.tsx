@@ -25,18 +25,18 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
   const markerRef = useRef<L.Marker | null>(null);
 
   const isDark = theme === 'dark';
+  const [lat, lng] = coordinates;
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
-    // Clean previous instance
     if (mapInstanceRef.current) {
       mapInstanceRef.current.remove();
       mapInstanceRef.current = null;
     }
 
     const map = L.map(mapContainerRef.current, {
-      center: coordinates,
+      center: [lat, lng],
       zoom: 10,
       minZoom: 3,
       maxZoom: 19,
@@ -45,7 +45,6 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
       scrollWheelZoom: false,
     });
 
-    // Universal OpenStreetMap tile layer (zero API key, zero zoom limit warnings)
     const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       minZoom: 3,
@@ -54,7 +53,6 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
 
     tileLayer.addTo(map);
 
-    // Custom pulsing target marker
     const customIcon = L.divIcon({
       className: 'custom-pulse-marker',
       html: `
@@ -63,6 +61,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
             <span class="absolute inline-flex h-10 w-10 animate-ping rounded-full bg-blue-500 opacity-60"></span>
             <span class="relative inline-flex h-6 w-6 rounded-full border-2 border-white bg-blue-600 shadow-lg shadow-blue-500/50"></span>
             <span class="absolute inline-flex h-2 w-2 rounded-full bg-white"></span>
+            <span class="absolute -top-0.5 -left-0.5 w-2.5 h-2.5 rounded-full animate-bounce bg-amber-300 opacity-80"></span>
           </div>
           <span class="mt-1 font-bold text-[11px] px-2 py-0.5 rounded-md shadow-md whitespace-nowrap ${
             isDark
@@ -77,11 +76,10 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
       iconAnchor: [50, 26],
     });
 
-    const marker = L.marker(coordinates, { icon: customIcon }).addTo(map);
+    const marker = L.marker([lat, lng], { icon: customIcon }).addTo(map);
     markerRef.current = marker;
     mapInstanceRef.current = map;
 
-    // Invalidate size to ensure full tile rendering after flex layout mounts
     const timer = setTimeout(() => {
       map.invalidateSize();
     }, 150);
@@ -97,7 +95,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
       map.remove();
       mapInstanceRef.current = null;
     };
-  }, [coordinates[0], coordinates[1], cityName, isDark]);
+  }, [lat, lng, cityName, isDark]);
 
   const handleZoomIn = () => {
     mapInstanceRef.current?.zoomIn();
@@ -108,14 +106,16 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
   };
 
   const handleRecenter = () => {
-    mapInstanceRef.current?.flyTo(coordinates, 10, { duration: 0.8 });
+    mapInstanceRef.current?.flyTo([lat, lng], 10, { duration: 0.8 });
     onLocate?.();
   };
 
   return (
     <div
       className={`relative w-full h-[195px] sm:h-[205px] rounded-2xl overflow-hidden border shadow-lg group transition-colors duration-300 ${
-        isDark ? 'bg-[#121a2d] border-slate-800/80' : 'bg-white border-slate-200 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]'
+        isDark
+          ? 'bg-[#121a2d] border-slate-800/80'
+          : 'bg-white border-slate-200 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]'
       }`}
     >
       {/* Map canvas container */}
@@ -145,7 +145,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
           </div>
           <button
             onClick={onExpand}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl backdrop-blur-md border text-xs font-bold transition-all cursor-pointer shadow-md ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl backdrop-blur-md border text-xs font-bold transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95 ${
               isDark
                 ? 'bg-slate-900/85 border-slate-700/60 text-slate-300 hover:text-white'
                 : 'bg-white/90 border-slate-200 text-slate-700 hover:text-slate-950'
@@ -156,7 +156,6 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
           </button>
         </div>
       ) : (
-        /* Top region tag for desktop */
         <div className="absolute top-3 left-4 z-20 pointer-events-none">
           <span
             className={`text-xs font-bold tracking-wide drop-shadow-md ${
@@ -178,7 +177,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
           <button
             onClick={handleZoomIn}
             aria-label="Zoom in"
-            className={`p-1.5 transition-colors cursor-pointer border-b ${
+            className={`p-1.5 transition-all cursor-pointer border-b hover:scale-110 active:scale-95 ${
               isDark
                 ? 'text-slate-300 hover:text-white hover:bg-slate-800/80 border-slate-800'
                 : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100 border-slate-100'
@@ -189,7 +188,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
           <button
             onClick={handleZoomOut}
             aria-label="Zoom out"
-            className={`p-1.5 transition-colors cursor-pointer ${
+            className={`p-1.5 transition-all cursor-pointer hover:scale-110 active:scale-95 ${
               isDark
                 ? 'text-slate-300 hover:text-white hover:bg-slate-800/80'
                 : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
@@ -202,7 +201,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
         <button
           onClick={handleRecenter}
           aria-label="Target Location"
-          className={`p-1.5 backdrop-blur-md border rounded-xl transition-colors shadow-md cursor-pointer flex items-center justify-center ${
+          className={`p-1.5 backdrop-blur-md border rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center hover:scale-110 active:scale-95 ${
             isDark
               ? 'bg-slate-900/85 border-slate-700/70 text-slate-300 hover:text-blue-400 hover:bg-slate-800/80'
               : 'bg-white/95 border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-slate-100'
@@ -217,7 +216,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
         <div className="absolute bottom-3 left-3 z-20 pointer-events-auto">
           <button
             onClick={handleRecenter}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-md border text-xs font-bold shadow-md cursor-pointer transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-md border text-xs font-bold shadow-md cursor-pointer transition-all hover:scale-105 active:scale-95 ${
               isDark
                 ? 'bg-slate-900/90 border-slate-700/80 text-slate-200 hover:bg-slate-800'
                 : 'bg-white/95 border-slate-200 text-slate-800 hover:bg-slate-100'
@@ -231,7 +230,7 @@ export const MapWidget: React.FC<MapWidgetProps> = ({
         <div className="absolute bottom-3 left-3 z-20 pointer-events-auto">
           <button
             onClick={onExpand}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl backdrop-blur-md border text-xs font-bold shadow-md cursor-pointer transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl backdrop-blur-md border text-xs font-bold shadow-md cursor-pointer transition-all hover:scale-105 active:scale-95 ${
               isDark
                 ? 'bg-slate-900/90 border-slate-700/80 text-slate-200 hover:text-white hover:border-blue-500/50 hover:bg-slate-800'
                 : 'bg-white/95 border-slate-200 text-slate-800 hover:text-blue-600 hover:border-blue-400 hover:bg-slate-50'

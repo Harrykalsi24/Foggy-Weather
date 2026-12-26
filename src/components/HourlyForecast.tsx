@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Clock, ChevronLeft, ChevronRight, Droplets, ArrowRight } from 'lucide-react';
 import { HourlyForecastItem, TempUnit, ThemeMode } from '../types/weather';
 import { WeatherIcon } from './WeatherIcon';
@@ -27,6 +27,28 @@ export const HourlyForecast: React.FC<HourlyForecastProps> = ({
       behavior: 'smooth',
     });
   };
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    let ticking = false;
+
+    const updateParallax = () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          const scrollLeft = container.scrollLeft;
+          const parallaxFactor = isDark ? 0.03 : 0.02;
+          container.style.backgroundPosition = `center ${scrollLeft * parallaxFactor}px`;
+          ticking = false;
+        });
+      }
+      ticking = true;
+    };
+
+    container.addEventListener('scroll', updateParallax, { passive: true });
+    return () => container.removeEventListener('scroll', updateParallax);
+  }, [isDark]);
 
   return (
     <div
@@ -65,7 +87,7 @@ export const HourlyForecast: React.FC<HourlyForecastProps> = ({
         <button
           onClick={() => scroll('left')}
           aria-label="Scroll left"
-          className={`hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -ml-2 z-10 w-8 h-8 rounded-full border items-center justify-center transition-all shadow-md cursor-pointer ${
+          className={`hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -ml-2 z-10 w-8 h-8 rounded-full border items-center justify-center transition-all shadow-md cursor-pointer hover:scale-110 active:scale-95 ${
             isDark
               ? 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800'
               : 'bg-white border-slate-200 text-slate-700 hover:text-slate-950 hover:bg-slate-100'
@@ -93,7 +115,9 @@ export const HourlyForecast: React.FC<HourlyForecastProps> = ({
                 key={index}
                 style={{ scrollSnapAlign: 'start' }}
                 className={`flex flex-col items-center justify-between min-w-[72px] sm:min-w-[84px] py-2 px-1.5 rounded-xl transition-all cursor-pointer flex-shrink-0 ${
-                  isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'
+                  isDark
+                    ? 'hover:bg-slate-800/40 hover:scale-105'
+                    : 'hover:bg-slate-50 hover:scale-[1.03]'
                 }`}
               >
                 {/* Time */}
@@ -102,8 +126,12 @@ export const HourlyForecast: React.FC<HourlyForecastProps> = ({
                 </span>
 
                 {/* Weather Icon */}
-                <div className="my-1.5 flex items-center justify-center h-8">
-                  <WeatherIcon type={item.condition} size={28} />
+                <div
+                  className={`my-1.5 flex items-center justify-center h-8 w-8 rounded-lg ${
+                    isDark ? 'bg-slate-800/50' : 'bg-slate-100/60'
+                  }`}
+                >
+                  <WeatherIcon type={item.condition} size={24} />
                 </div>
 
                 {/* Temperature */}
@@ -125,7 +153,7 @@ export const HourlyForecast: React.FC<HourlyForecastProps> = ({
         <button
           onClick={() => scroll('right')}
           aria-label="Scroll right"
-          className={`hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 -mr-2 z-10 w-8 h-8 rounded-full border items-center justify-center transition-all shadow-md cursor-pointer ${
+          className={`hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 -mr-2 z-10 w-8 h-8 rounded-full border items-center justify-center transition-all shadow-md cursor-pointer hover:scale-110 active:scale-95 ${
             isDark
               ? 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800'
               : 'bg-white border-slate-200 text-slate-700 hover:text-slate-950 hover:bg-slate-100'

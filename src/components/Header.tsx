@@ -56,6 +56,100 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    let ticking = false;
+
+    const updateParallax = () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          const scrollY = window.scrollY;
+          const parallaxFactor = isDark ? 0.05 : 0.03;
+          const headers = document.querySelectorAll('header');
+          headers.forEach((header) => {
+            header.style.backgroundPosition = `center ${scrollY * parallaxFactor}px`;
+          });
+          ticking = false;
+        });
+      }
+      ticking = true;
+    };
+
+    window.addEventListener('scroll', updateParallax, { passive: true });
+    return () => window.removeEventListener('scroll', updateParallax);
+  }, [isDark]);
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    canvas.style.position = 'fixed';
+    canvas.style.top = '0';
+    canvas.style.left = '0';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = '1';
+    canvas.style.opacity = '0.28';
+    canvas.style.transition = 'opacity 500ms ease';
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      document.body.removeChild(canvas);
+      return;
+    }
+
+    const stars = Array.from({ length: 48 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: Math.random() * 1.8 + 0.5,
+      speed: Math.random() * 0.12 + 0.02,
+    }));
+
+    let rafId = 0;
+    const starColor = isDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(59, 130, 246, 0.35)';
+
+    const animateStars = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = starColor;
+      for (const star of stars) {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fill();
+        star.y += star.speed;
+        if (star.y > canvas.height) {
+          star.y = 0;
+          star.x = Math.random() * canvas.width;
+        }
+      }
+      rafId = requestAnimationFrame(animateStars);
+    };
+
+    rafId = requestAnimationFrame(animateStars);
+
+    const handleResize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+
+    const handleMouseMove = () => {
+      canvas.style.opacity = '0.5';
+      document.removeEventListener('mousemove', handleMouseMove);
+    };
+
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('mousemove', handleMouseMove);
+      if (document.body.contains(canvas)) {
+        document.body.removeChild(canvas);
+      }
+    };
+  }, [isDark]);
+
   return (
     <header
       className={`w-full flex items-center justify-between gap-4 py-3.5 px-6 border-b backdrop-blur-md sticky top-0 z-30 transition-colors duration-300 ${
@@ -77,6 +171,9 @@ export const Header: React.FC<HeaderProps> = ({
             />
           )}
           <input
+            id="desktop-city-search"
+            name="city-search"
+            aria-label="Search for any city, landmark, or town"
             type="text"
             value={query}
             onChange={(e) => {
@@ -136,12 +233,12 @@ export const Header: React.FC<HeaderProps> = ({
         )}
       </div>
 
-      {/* Right Controls (Only Location and Unit toggle; redundant theme button removed) */}
+      {/* Right Controls */}
       <div className="flex items-center gap-3">
         {/* My Location button */}
         <button
           onClick={onMyLocation}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm cursor-pointer active:scale-95 ${
             isDark
               ? 'bg-[#121a2d] border border-slate-800 text-slate-200 hover:text-white hover:border-slate-700'
               : 'bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-950 hover:border-slate-300'
@@ -159,7 +256,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <button
             onClick={() => unit !== 'C' && onToggleUnit()}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 ${
               unit === 'C'
                 ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/50'
                 : isDark
@@ -171,7 +268,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             onClick={() => unit !== 'F' && onToggleUnit()}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 ${
               unit === 'F'
                 ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/50'
                 : isDark

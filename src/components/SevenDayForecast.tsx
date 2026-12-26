@@ -15,6 +15,7 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({
   theme = 'dark',
 }) => {
   const [showModal, setShowModal] = useState(false);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const isDark = theme === 'dark';
 
   return (
@@ -25,6 +26,7 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({
             ? 'bg-[#121a2d]/90 border-slate-800/80 text-white'
             : 'bg-white border-slate-200 text-slate-900 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]'
         }`}
+        onMouseLeave={() => setHoveredIndex(null)}
       >
         {/* Header */}
         <div
@@ -54,14 +56,23 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({
           {daily.map((item, index) => {
             const high = unit === 'C' ? item.highC : item.highF;
             const low = unit === 'C' ? item.lowC : item.lowF;
+            const isHovered = hoveredIndex === index;
 
             return (
               <div
                 key={index}
-                className={`flex flex-col items-center justify-between py-1.5 px-0.5 sm:px-1 rounded-xl transition-all cursor-pointer ${
-                  isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'
+                className={`flex flex-col items-center justify-between py-1.5 px-0.5 sm:px-1 rounded-xl transition-all duration-200 cursor-pointer ${
+                  isDark
+                    ? isHovered
+                      ? 'bg-emerald-500/15 scale-105'
+                      : 'hover:bg-slate-800/40'
+                    : isHovered
+                    ? 'bg-emerald-50 scale-105'
+                    : 'hover:bg-slate-50'
                 }`}
                 onClick={() => setShowModal(true)}
+                onMouseEnter={() => setHoveredIndex(index)}
+                onMouseLeave={() => setHoveredIndex(null)}
               >
                 {/* Day name & Date */}
                 <div className="flex flex-col mb-2">
@@ -82,8 +93,22 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({
                 </div>
 
                 {/* Weather icon */}
-                <div className="my-1.5 flex items-center justify-center h-8">
-                  <WeatherIcon type={item.condition} size={26} />
+                <div
+                  className={`my-1.5 flex items-center justify-center h-8 w-8 rounded-lg transition-colors duration-200 ${
+                    isDark
+                      ? isHovered
+                        ? 'bg-emerald-500/20'
+                        : 'bg-slate-800/50'
+                      : isHovered
+                      ? 'bg-emerald-100/80'
+                      : 'bg-slate-100/60'
+                  }`}
+                >
+                  <WeatherIcon
+                    type={item.condition}
+                    size={22}
+                    className={`transition-transform duration-300 ${isHovered ? 'scale-110' : ''}`}
+                  />
                 </div>
 
                 {/* High / Low temps */}
@@ -110,18 +135,25 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({
 
       {/* Details Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm modal-fade-in"
+          onClick={() => setShowModal(false)}
+        >
           <div
-            className={`w-full max-w-lg rounded-3xl border p-6 shadow-2xl relative transition-colors ${
+            className={`w-full max-w-lg rounded-3xl border p-6 shadow-2xl relative transition-colors modal-slide-up ${
               isDark
                 ? 'bg-[#0f172a] border-slate-700 text-white'
                 : 'bg-white border-slate-200 text-slate-900'
             }`}
+            onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowModal(false)}
+              aria-label="Close detailed forecast"
               className={`absolute top-5 right-5 p-1.5 rounded-lg transition-colors cursor-pointer ${
-                isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                isDark
+                  ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <X className="w-5 h-5" />
@@ -153,7 +185,10 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({
                         <span>{item.pop}%</span>
                       </div>
                       <div className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        {high}° <span className={isDark ? 'text-slate-500 font-normal' : 'text-slate-400 font-normal'}>/ {low}°</span>
+                        {high}°{' '}
+                        <span className={isDark ? 'text-slate-500 font-normal' : 'text-slate-400 font-normal'}>
+                          / {low}°
+                        </span>
                       </div>
                     </div>
                   </div>

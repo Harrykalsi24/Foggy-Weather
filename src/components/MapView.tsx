@@ -219,8 +219,8 @@ export const MapView: React.FC<MapViewProps> = ({
               isDark ? 'bg-slate-900/90 border-slate-700/80 text-white' : 'bg-white/90 border-slate-200 text-slate-900'
             }`}
           >
-            <span>{city.flag}</span>
-            <span>{city.name}, {city.region}</span>
+            {city.flag && <span>{city.flag}</span>}
+            <span>{city.region ? `${city.name}, ${city.region}` : city.name}</span>
           </div>
         </div>
 
@@ -237,6 +237,9 @@ export const MapView: React.FC<MapViewProps> = ({
               />
             )}
             <input
+              id="map-city-search"
+              name="map-city-search"
+              aria-label="Search and jump to any city"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -342,7 +345,7 @@ export const MapView: React.FC<MapViewProps> = ({
               <p className="text-[11px] font-bold text-blue-500 uppercase tracking-wider">Interactive Map</p>
               <h3 className="text-base font-bold flex items-center gap-1.5">
                 <span>{city.name}</span>
-                <span className="text-sm font-normal text-slate-400">({city.region})</span>
+                {city.region && <span className="text-sm font-normal text-slate-400">({city.region})</span>}
               </h3>
             </div>
             <WeatherIcon type={city.conditionIcon} size={28} />

@@ -104,31 +104,110 @@ export function getCountryFlag(countryCode?: string): string {
 // Landmark / Skyline image cache
 const imageCache = new Map<string, string>();
 
-// Curated iconic landmarks/landscapes avoiding any person/portrait imagery
+// Curated verified iconic landmark photo URLs (instant load, zero person/portrait imagery)
 const CANONICAL_LANDMARKS: Record<string, string> = {
   toronto: 'https://images.unsplash.com/photo-1517090504586-fde19ea6066f?auto=format&fit=crop&w=1800&q=80',
-  'new york': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/New_york_times_square-terabass.jpg/1920px-New_york_times_square-terabass.jpg',
-  paris: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques%2C_Paris_ao%C3%BBt_2014_%282%29.jpg/1920px-La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques%2C_Paris_ao%C3%BBt_2014_%282%29.jpg',
-  tokyo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Tokyo_Skyline20210123.jpg/1920px-Tokyo_Skyline20210123.jpg',
   london: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1800&q=80',
   vancouver: 'https://images.unsplash.com/photo-1559511260-66a65e09b245?auto=format&fit=crop&w=1800&q=80',
-  dubai: 'https://upload.wikimedia.org/wikipedia/commons/4/43/Dubai_skyline_2015_%28crop%29.jpg',
-  sydney: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Sydney_Opera_House_-_Dec_2008.jpg/1920px-Sydney_Opera_House_-_Dec_2008.jpg',
-  rome: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/1920px-Colosseo_2020.jpg',
-  washington: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Washington_DC_skyline_from_the_Potomac_River.jpg/1920px-Washington_DC_skyline_from_the_Potomac_River.jpg',
-  hamilton: 'https://images.unsplash.com/photo-1579202673506-ca3ce28943ef?auto=format&fit=crop&w=1800&q=80',
-  victoria: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Victoria_Inner_Harbour_BC.jpg/1920px-Victoria_Inner_Harbour_BC.jpg',
-  lincoln: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Lincoln_Cathedral_from_the_South_West.jpg/1920px-Lincoln_Cathedral_from_the_South_West.jpg',
-  columbus: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Columbus_Ohio_skyline_dusk.jpg/1920px-Columbus_Ohio_skyline_dusk.jpg',
+  'san francisco': 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=1800&q=80',
   sanfrancisco: 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=1800&q=80',
   chicago: 'https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=1800&q=80',
-  mumbai: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Marine_Drive_Mumbai.jpg/1920px-Marine_Drive_Mumbai.jpg',
-  delhi: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/India_Gate_in_New_Delhi_03-2016.jpg/1920px-India_Gate_in_New_Delhi_03-2016.jpg',
-  berlin: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Brandenburger_Tor_abends.jpg/1920px-Brandenburger_Tor_abends.jpg',
 };
 
-// Disallowed person keywords in titles, descriptions, extracts or file names
-const PERSON_REGEX = /\b(born|politician|president|governor|minister|player|footballer|cricketer|actor|actress|singer|biography|portrait|headshot|statesman|general|bishop|king|queen|prince|princess|physician|scientist|author|writer|person|he was|she was|he is|she is|who served|monarch|businessman|activist)\b/i;
+// Exact Wikipedia landmark/attraction article titles for well-known cities worldwide
+// Resolved live via Wikipedia pageimages API so every URL is fresh & verified
+const CANONICAL_LANDMARK_TITLES: Record<string, string[]> = {
+  calgary: ['Calgary Tower'],
+  montreal: ['Mount Royal', 'Notre-Dame Basilica (Montreal)'],
+  ottawa: ['Parliament Hill'],
+  edmonton: ['Alberta Legislature Building', 'Walterdale Bridge'],
+  winnipeg: ['Canadian Museum for Human Rights', 'Manitoba Legislative Building'],
+  'quebec city': ['Château Frontenac'],
+  quebec: ['Château Frontenac'],
+  halifax: ['Peggy\'s Point Lighthouse', 'Citadel Hill (Fort George)'],
+  victoria: ['British Columbia Parliament Buildings', 'Inner Harbour (Victoria, British Columbia)'],
+  banff: ['Banff National Park', 'Lake Louise (Alberta)'],
+  'niagara falls': ['Niagara Falls'],
+  'new york': ['Empire State Building', 'Statue of Liberty'],
+  'new york city': ['Empire State Building', 'Statue of Liberty'],
+  'los angeles': ['Hollywood Sign', 'Griffith Observatory'],
+  seattle: ['Space Needle'],
+  boston: ['Boston Public Garden', 'Bunker Hill Monument'],
+  miami: ['South Beach'],
+  'las vegas': ['Las Vegas Strip'],
+  washington: ['United States Capitol', 'Washington Monument'],
+  'washington, d.c.': ['United States Capitol', 'Washington Monument'],
+  austin: ['Texas State Capitol'],
+  denver: ['Red Rocks Amphitheatre', 'Colorado State Capitol'],
+  paris: ['Eiffel Tower'],
+  rome: ['Colosseum'],
+  venice: ['Grand Canal (Venice)', 'Rialto Bridge'],
+  florence: ['Florence Cathedral'],
+  milan: ['Milan Cathedral'],
+  berlin: ['Brandenburg Gate'],
+  munich: ['Marienplatz', 'Neuschwanstein Castle'],
+  amsterdam: ['Canals of Amsterdam', 'Rijksmuseum'],
+  barcelona: ['Sagrada Família'],
+  madrid: ['Royal Palace of Madrid', 'Puerta de Alcalá'],
+  lisbon: ['Belém Tower'],
+  prague: ['Charles Bridge'],
+  vienna: ['Schönbrunn Palace'],
+  budapest: ['Hungarian Parliament Building'],
+  athens: ['Parthenon'],
+  istanbul: ['Hagia Sophia', 'Sultan Ahmed Mosque'],
+  dublin: ['Ha\'penny Bridge', 'Trinity College Dublin'],
+  edinburgh: ['Edinburgh Castle'],
+  zurich: ['Grossmünster'],
+  stockholm: ['Stockholm Palace'],
+  copenhagen: ['Nyhavn'],
+  reykjavik: ['Hallgrímskirkja'],
+  moscow: ['Saint Basil\'s Cathedral'],
+  dubai: ['Burj Khalifa'],
+  'abu dhabi': ['Sheikh Zayed Grand Mosque'],
+  tokyo: ['Tokyo Tower', 'Tokyo Skytree'],
+  kyoto: ['Kinkaku-ji', 'Fushimi Inari-taisha'],
+  osaka: ['Osaka Castle'],
+  seoul: ['N Seoul Tower', 'Gyeongbokgung'],
+  'hong kong': ['Victoria Harbour'],
+  singapore: ['Marina Bay Sands', 'Merlion'],
+  bangkok: ['Wat Arun', 'Grand Palace'],
+  'kuala lumpur': ['Petronas Towers'],
+  beijing: ['Forbidden City', 'Great Wall of China'],
+  shanghai: ['Oriental Pearl Tower', 'The Bund'],
+  taipei: ['Taipei 101'],
+  delhi: ['India Gate', 'Qutb Minar'],
+  'new delhi': ['India Gate', 'Qutb Minar'],
+  mumbai: ['Gateway of India', 'Marine Drive, Mumbai'],
+  agra: ['Taj Mahal'],
+  jaipur: ['Hawa Mahal', 'Amber Fort'],
+  amritsar: ['Golden Temple'],
+  kolkata: ['Victoria Memorial, Kolkata'],
+  bengaluru: ['Vidhana Soudha'],
+  bangalore: ['Vidhana Soudha'],
+  sydney: ['Sydney Opera House'],
+  melbourne: ['Flinders Street railway station'],
+  auckland: ['Sky Tower (Auckland)'],
+  queenstown: ['Milford Sound'],
+  cairo: ['Great Pyramid of Giza'],
+  'cape town': ['Table Mountain'],
+  marrakech: ['Koutoubia Mosque'],
+  'rio de janeiro': ['Christ the Redeemer (statue)', 'Sugarloaf Mountain'],
+  'buenos aires': ['Obelisco de Buenos Aires'],
+  'mexico city': ['Palacio de Bellas Artes', 'Angel of Independence'],
+  lima: ['Machu Picchu', 'Plaza Mayor, Lima'],
+  bogota: ['Monserrate'],
+  santiago: ['Gran Torre Santiago'],
+  havana: ['El Capitolio'],
+};
+
+// Disallowed person, crowd, graphic, or non-landmark keywords in titles, descriptions, or extracts
+const PERSON_REGEX = /\b(born|died|politician|president|prime minister|governor|mayor|minister|senator|mp|player|footballer|cricketer|athlete|team|coach|actor|actress|singer|musician|band|rapper|composer|biography|portrait|headshot|selfie|statesman|general|soldier|army|officer|bishop|pope|king|queen|prince|princess|monarch|physician|doctor|scientist|professor|author|writer|poet|journalist|businessman|activist|person|people|crowd|protest|demonstration|rally|parade|wedding|family|group|audience|spectators|fans|election|campaign|murder|victim|arrest|disambiguation|list of|demographics|coat of arms|flag of|he was|she was|he is|she is|who served|logo|emblem|seal)\b/i;
+
+// Disallowed file/URL substrings (maps, SVGs, flags, logos, portraits, collages, plaques)
+const BAD_IMAGE_URL_REGEX = /(\.svg|\.gif|\.tif|portrait|headshot|photo_of|profile|selfie|crowd|people|person|group|flag_of|coat_of_arms|emblem|logo|seal|crest|locator|[_-]map|world_map|collage|montage|diagram|chart|stamp|coin|poster|book_cover|plaque|banner|icon|silhouette|drawing|painting|sketch|engraving|floor_?plan)/i;
+
+// Positive landmark/monument/attraction keywords used for scoring candidates
+const LANDMARK_BOOST_REGEX = /\b(tower|monument|landmark|skyline|bridge|cathedral|basilica|church|temple|mosque|shrine|pagoda|palace|castle|fort|citadel|opera house|parliament|capitol|arch|gate|observatory|falls|waterfall|harbour|harbor|bay|mountain|peak|lake|park|square|plaza|pyramid|colosseum|acropolis|statue|memorial|skyscraper|attraction|tourist|historic|unesco|architecture|cityscape|panorama|downtown|waterfront|lighthouse|spire|dome|amphitheatre|amphitheater)\b/i;
 
 interface WikiPageItem {
   title?: string;
@@ -142,38 +221,113 @@ interface WikiPageItem {
 }
 
 /**
- * Validates that an image depicts a landscape, monument, or skyline rather than a person.
- * Rejects vertical portrait photos (height > width) and pages describing individuals.
+ * Scores a Wikipedia/Commons image candidate.
+ * Returns -1 if rejected (person, graphic, map, flag, vertical headshot, too small).
+ * Higher positive score = better landmark/attraction photograph.
  */
-function isLandscapeMonumentImage(page: WikiPageItem): boolean {
-  if (!page.thumbnail?.source) return false;
+function scoreLandmarkImage(page: WikiPageItem, cleanCity: string): number {
+  const src = page.thumbnail?.source;
+  if (!src) return -1;
 
-  const w = page.thumbnail.width || 0;
-  const h = page.thumbnail.height || 0;
+  const w = page.thumbnail?.width || 0;
+  const h = page.thumbnail?.height || 0;
 
-  // Strict aspect ratio check: reject vertical/tall portrait headshots
-  if (w > 0 && h > 0 && h > w * 0.9) {
-    return false;
+  const lowerSrc = src.toLowerCase();
+  if (BAD_IMAGE_URL_REGEX.test(lowerSrc)) {
+    return -1;
   }
 
-  // Check description and extract for person indicators
-  const textToCheck = `${page.title || ''} ${page.description || ''} ${page.extract || ''}`.toLowerCase();
-  if (PERSON_REGEX.test(textToCheck)) {
-    return false;
+  // Only allow standard raster photo formats
+  if (!/\.(jpe?g|webp|png)(\?|$)/i.test(lowerSrc)) {
+    return -1;
   }
 
-  // Reject filenames indicating personal portraits
-  const src = page.thumbnail.source.toLowerCase();
-  if (src.includes('portrait') || src.includes('headshot') || src.includes('photo_of') || src.includes('profile')) {
-    return false;
+  const title = (page.title || '').toLowerCase();
+  const desc = (page.description || '').toLowerCase();
+  const extract = (page.extract || '').toLowerCase();
+  const combined = `${title} ${desc} ${extract}`;
+
+  if (PERSON_REGEX.test(combined)) {
+    return -1;
   }
 
-  return true;
+  // Allow tall photos ONLY when the page is clearly a tower/monument/landmark/structure;
+  // otherwise reject vertical/portrait photos to block headshots/people.
+  const isClearLandmark = LANDMARK_BOOST_REGEX.test(title) || LANDMARK_BOOST_REGEX.test(desc);
+  if (w > 0 && h > 0 && (w < 300 || (h > w * 0.92 && !isClearLandmark))) {
+    return -1;
+  }
+
+  let score = 10;
+
+  // Boost iconic landmark / monument / attraction keywords
+  const matches = combined.match(new RegExp(LANDMARK_BOOST_REGEX.source, 'gi'));
+  if (matches) {
+    score += Math.min(matches.length * 8, 40);
+  }
+  if (LANDMARK_BOOST_REGEX.test(title)) {
+    score += 20;
+  }
+
+  // Boost if tied to the requested city
+  const cityLower = cleanCity.toLowerCase();
+  if (cityLower && title.includes(cityLower)) {
+    score += 18;
+  } else if (cityLower && combined.includes(cityLower)) {
+    score += 6;
+  }
+
+  // Prefer wider panoramic framing
+  if (w > 0 && h > 0 && w / h >= 1.35) {
+    score += 8;
+  }
+
+  return score;
 }
 
 /**
- * Fetch famous place, landscape, monument, or skyline image for any city in the world.
- * Excludes person/portrait photos using multi-stage keyword and aspect-ratio filters.
+ * Resolve thumbnail image from exact Wikipedia article title(s)
+ */
+async function fetchWikiArticleImage(titles: string[], cleanCity: string): Promise<string | null> {
+  if (titles.length === 0) return null;
+  try {
+    const url = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(
+      titles.join('|')
+    )}&redirects=1&prop=pageimages|description|extracts&exintro=1&explaintext=1&exchars=180&piprop=thumbnail&pithumbsize=1600&format=json&origin=*`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const pages = Object.values(data.query?.pages || {}) as WikiPageItem[];
+
+    let bestUrl: string | null = null;
+    let bestScore = -1;
+    for (const page of pages) {
+      const src = page.thumbnail?.source;
+      if (!src) continue;
+      // For explicitly curated landmark articles, enforce photo format & bad URL check only.
+      // Tall monuments (Calgary Tower, Eiffel Tower, Space Needle, Burj Khalifa) often have vertical pageimages.
+      const lowerSrc = src.toLowerCase();
+      if (BAD_IMAGE_URL_REGEX.test(lowerSrc) || !/\.(jpe?g|webp|png)(\?|$)/i.test(lowerSrc)) {
+        continue;
+      }
+      const w = page.thumbnail?.width || 0;
+      const h = page.thumbnail?.height || 0;
+      const s = scoreLandmarkImage(page, cleanCity);
+      const effectiveScore = s >= 0 ? s + 50 : w >= 300 && h >= 300 ? 10 : -1;
+      if (effectiveScore > bestScore) {
+        bestScore = effectiveScore;
+        bestUrl = src;
+      }
+    }
+    return bestUrl;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetch famous tourist attraction, monument, landmark, or skyline image for any city worldwide.
+ * Strictly filters out people, portraits, crowds, flags, maps, and logos.
  */
 export async function fetchCityLandmarkImage(cityName: string, country?: string): Promise<string> {
   const cacheKey = `${cityName}-${country || ''}`.toLowerCase().trim();
@@ -181,66 +335,111 @@ export async function fetchCityLandmarkImage(cityName: string, country?: string)
     return imageCache.get(cacheKey)!;
   }
 
-  const cleanCity = cityName.replace(/[^a-zA-Z0-9\s]/g, '').trim();
+  const cleanCity = cityName.replace(/[^a-zA-Z0-9\s'-]/g, '').trim();
   const lowerCity = cleanCity.toLowerCase();
+  const countryHint = country ? ` ${country.replace(/[^a-zA-Z0-9\s]/g, '').trim()}` : '';
+
+  // 1. Instant verified landmark URLs
   if (CANONICAL_LANDMARKS[lowerCity]) {
     imageCache.set(cacheKey, CANONICAL_LANDMARKS[lowerCity]);
     return CANONICAL_LANDMARKS[lowerCity];
   }
 
-  // 1. Search Wikipedia specifically for landscape, monuments, and skylines
+  // 2. Curated exact Wikipedia landmark article titles (e.g. Calgary -> Calgary Tower)
+  if (CANONICAL_LANDMARK_TITLES[lowerCity]) {
+    const exactImg = await fetchWikiArticleImage(CANONICAL_LANDMARK_TITLES[lowerCity], cleanCity);
+    if (exactImg) {
+      imageCache.set(cacheKey, exactImg);
+      return exactImg;
+    }
+  }
+
+  // 3. Wikipedia landmark/attraction search with strict scoring
   const queries = [
-    `${cleanCity} skyline landscape`,
-    `${cleanCity} monument landmark`,
-    `${cleanCity} architecture cityscape`,
-    `${cleanCity} famous places`,
-    `${cleanCity} city`,
+    `${cleanCity}${countryHint} tower landmark`,
+    `${cleanCity}${countryHint} tourist attraction monument`,
+    `${cleanCity}${countryHint} skyline cityscape`,
+    `${cleanCity}${countryHint} cathedral castle palace bridge`,
+    `${cleanCity}${countryHint} architecture`,
   ];
+
+  let bestUrl: string | null = null;
+  let bestScore = -1;
 
   for (const q of queries) {
     try {
       const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
         q
-      )}&gsrlimit=4&prop=pageimages|description|extracts&exintro=1&explaintext=1&exchars=150&piprop=thumbnail&pithumbsize=1600&format=json&origin=*`;
+      )}&gsrlimit=8&prop=pageimages|description|extracts&exintro=1&explaintext=1&exchars=200&piprop=thumbnail&pithumbsize=1600&format=json&origin=*`;
       const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        const pages = Object.values(data.query?.pages || {}) as WikiPageItem[];
-        for (const page of pages) {
-          if (isLandscapeMonumentImage(page)) {
-            const imgUrl = page.thumbnail!.source;
-            imageCache.set(cacheKey, imgUrl);
-            return imgUrl;
-          }
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = Object.values(data.query?.pages || {}) as WikiPageItem[];
+      for (const page of pages) {
+        const s = scoreLandmarkImage(page, cleanCity);
+        if (s > bestScore) {
+          bestScore = s;
+          bestUrl = page.thumbnail!.source;
         }
+      }
+      // Early return once we have a strong landmark match
+      if (bestUrl && bestScore >= 36) {
+        imageCache.set(cacheKey, bestUrl);
+        return bestUrl;
       }
     } catch {
       // Continue to next query
     }
   }
 
-  // 2. Wikimedia Commons search with explicit negative operators against persons/portraits
+  if (bestUrl && bestScore >= 18) {
+    imageCache.set(cacheKey, bestUrl);
+    return bestUrl;
+  }
+
+  // 4. Wikimedia Commons direct photo search (namespace 6 = File:) excluding people/maps/logos
   try {
-    const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
-      `${cleanCity} landscape OR skyline OR monument -people -person -portrait`
-    )}&gsrlimit=5&prop=pageimages|description&piprop=thumbnail&pithumbsize=1600&format=json&origin=*`;
+    const commonsQuery = `${cleanCity} (tower OR monument OR landmark OR skyline OR bridge OR cathedral OR castle) -people -person -portrait -crowd -flag -map -logo`;
+    const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
+      commonsQuery
+    )}&gsrlimit=10&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1600&format=json&origin=*`;
     const cRes = await fetch(commonsUrl);
     if (cRes.ok) {
       const cData = await cRes.json();
-      const cPages = Object.values(cData.query?.pages || {}) as WikiPageItem[];
+      const cPages = Object.values(cData.query?.pages || {}) as Array<{
+        title?: string;
+        imageinfo?: Array<{ thumburl?: string; url?: string; width?: number; height?: number; mime?: string }>;
+      }>;
       for (const page of cPages) {
-        if (isLandscapeMonumentImage(page)) {
-          const imgUrl = page.thumbnail!.source;
-          imageCache.set(cacheKey, imgUrl);
-          return imgUrl;
+        const info = page.imageinfo?.[0];
+        if (!info || info.mime !== 'image/jpeg') continue;
+        const imgUrl = info.thumburl || info.url;
+        if (!imgUrl) continue;
+        const candidate: WikiPageItem = {
+          title: page.title || '',
+          thumbnail: {
+            source: imgUrl,
+            width: info.width,
+            height: info.height,
+          },
+        };
+        const s = scoreLandmarkImage(candidate, cleanCity);
+        if (s > bestScore) {
+          bestScore = s;
+          bestUrl = imgUrl;
         }
       }
     }
   } catch {
-    //
+    // Continue to fallback
   }
 
-  // 3. Fallback scenic landscapes with guaranteed monument/landscape visuals
+  if (bestUrl) {
+    imageCache.set(cacheKey, bestUrl);
+    return bestUrl;
+  }
+
+  // 5. Fallback scenic city skylines (zero people)
   const scenicFallbacks = [
     'https://images.unsplash.com/photo-1517090504586-fde19ea6066f?auto=format&fit=crop&w=1800&q=80',
     'https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=1800&q=80',

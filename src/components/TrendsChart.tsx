@@ -20,7 +20,7 @@ export const TrendsChart: React.FC<TrendsChartProps> = ({ data, unit, theme = 'd
   const height = 180;
   const paddingLeft = 36;
   const paddingRight = 20;
-  const paddingTop = 25;
+  const paddingTop = 44;
   const paddingBottom = 25;
 
   const chartW = width - paddingLeft - paddingRight;
@@ -34,8 +34,12 @@ export const TrendsChart: React.FC<TrendsChartProps> = ({ data, unit, theme = 'd
 
   if (activeMetric === 'Temperature') {
     values = data.map((d) => (unit === 'C' ? d.tempC : d.tempF));
-    yMin = unit === 'C' ? 0 : 30;
-    yMax = unit === 'C' ? 20 : 70;
+    const minVal = values.length > 0 ? Math.min(...values) : 0;
+    const maxVal = values.length > 0 ? Math.max(...values) : 20;
+    const pad = Math.max(2, Math.ceil((maxVal - minVal) * 0.2));
+    yMin = Math.floor((minVal - pad) / 5) * 5;
+    yMax = Math.ceil((maxVal + pad) / 5) * 5;
+    if (yMax === yMin) yMax = yMin + 10;
     unitSuffix = `°`;
   } else if (activeMetric === 'Precipitation') {
     values = data.map((d) => d.precip);
@@ -180,7 +184,7 @@ export const TrendsChart: React.FC<TrendsChartProps> = ({ data, unit, theme = 'd
                   fontFamily="inherit"
                   fontWeight="600"
                 >
-                  {val}°
+                  {val}{unitSuffix === ' km/h' ? '' : unitSuffix}
                 </text>
               </g>
             );
@@ -263,7 +267,9 @@ export const TrendsChart: React.FC<TrendsChartProps> = ({ data, unit, theme = 'd
 
           {/* Active Tooltip Badge */}
           <g
-            transform={`translate(${Math.max(Math.min(selectedPt.x, width - 60), 60)}, ${selectedPt.y - 32})`}
+            transform={`translate(${Math.max(Math.min(selectedPt.x, width - 60), 60)}, ${
+              selectedPt.y < 52 ? selectedPt.y + 34 : selectedPt.y - 32
+            })`}
             className="pointer-events-none transition-all duration-200"
           >
             <rect
